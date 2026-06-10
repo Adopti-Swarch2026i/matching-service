@@ -15,15 +15,16 @@ COPY src ./src
 RUN gradle bootJar --no-daemon
 
 # ── Stage 2: Runtime ─────────────────────────────────────
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jre-jammy
 
 WORKDIR /app
 
-# Install curl for HTTPS healthchecks (BusyBox wget does not support TLS)
-RUN apk add --no-cache curl
+# Install curl for HTTPS healthchecks
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
-RUN addgroup -S adopti && adduser -S adopti -G adopti
+RUN groupadd -r adopti && useradd -r -g adopti adopti
 
 # Copy the built jar
 COPY --from=builder /app/build/libs/*.jar app.jar
